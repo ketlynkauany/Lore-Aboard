@@ -1,0 +1,91 @@
+<div class="container">
+  <header class="topo">
+    <h1>Lore Aboard</h1>
+    <p>O teu diário de campanhas, chefes e segredos de RPG</p>
+  </header>
+
+  <section class="card-formulario">
+    <h2>Adicionar Novo Jogo</h2>
+
+    <!-- Barra de pesquisa automática RAWG -->
+    <div class="busca-api">
+      <input
+        type="text"
+        [(ngModel)]="termoBusca"
+        (keyup.enter)="pesquisarJogoApi()"
+        placeholder="Pesquisar jogo no catálogo (ex: Elden Ring, The Witcher 3)..."
+      />
+      <button type="button" (click)="pesquisarJogoApi()" class="btn-buscar" [disabled]="buscandoApi">
+        {{ buscandoApi ? 'A procurar...' : ' Buscar' }}
+      </button>
+    </div>
+
+    @if (resultadosBusca.length > 0) {
+      <div class="resultados-api">
+        @for (item of resultadosBusca; track item.id) {
+          <div class="item-resultado" (click)="selecionarJogoApi(item)">
+            @if (item.background_image) {
+              <img [src]="item.background_image" [alt]="item.name" />
+            }
+            <div>
+              <strong>{{ item.name }}</strong>
+              <small>{{ item.released || 'Data desconhecida' }}</small>
+            </div>
+            <span class="usar-tag">Selecionar</span>
+          </div>
+        }
+      </div>
+    }
+
+    <form (ngSubmit)="salvarJogo()" class="form-grid">
+      <input type="text" [(ngModel)]="titulo" name="titulo" placeholder="Título do jogo" required />
+      <input type="text" [(ngModel)]="genero" name="genero" placeholder="Género (ex: Soulslike, RPG)" required />
+      <input type="text" [(ngModel)]="plataforma" name="plataforma" placeholder="Plataforma (ex: PC, PS5)" required />
+      
+      <select [(ngModel)]="status" name="status">
+        <option value="Em andamento">Em andamento</option>
+        <option value="Concluído">Concluído</option>
+        <option value="Pausado">Pausado</option>
+      </select>
+
+      <div class="campo-horas">
+        <label for="horas">Horas jogadas:</label>
+        <input id="horas" type="number" [(ngModel)]="horasJogadas" name="horasJogadas" min="0" />
+      </div>
+
+      <input type="url" [(ngModel)]="capaUrl" name="capaUrl" placeholder="URL da imagem de capa (preenchida automaticamente)" />
+
+      <button type="submit" class="btn-primario">+ Adicionar ao Diário</button>
+    </form>
+  </section>
+
+  <section class="lista-jogos">
+    <h2>Meus Jogos</h2>
+
+    @if (carregando) {
+      <p>A carregar jogos do Firebase...</p>
+    } @else if (jogos.length === 0) {
+      <p class="vazio">Ainda não tens nenhum jogo registado. Adiciona o primeiro acima!</p>
+    } @else {
+      <div class="grid-cards">
+        @for (jogo of jogos; track jogo.id) {
+          <div class="card-jogo">
+            @if (jogo.capaUrl) {
+              <img [src]="jogo.capaUrl" [alt]="jogo.titulo" class="capa" (error)="jogo.capaUrl = ''" />
+            }
+            <div class="info">
+              <span class="badge">{{ jogo.status }}</span>
+              <h3>{{ jogo.titulo }}</h3>
+              <p class="resumo">{{ jogo.getResumoProgresso() }}</p>
+              <p class="genero">{{ jogo.genero }}</p>
+            </div>
+            <div class="acoes">
+              <a [routerLink]="['/jogo', jogo.id]" class="btn-abrir">Abrir Diário</a>
+              <button (click)="excluirJogo(jogo.id)" class="btn-excluir">Remover</button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>

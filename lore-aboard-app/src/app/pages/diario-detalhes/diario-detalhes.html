@@ -1,0 +1,67 @@
+<p>diario-detalhes works!</p>
+<div class="container">
+  <a routerLink="/" class="btn-voltar">← Voltar para Meus Jogos</a>
+
+  @if (carregando) {
+    <p>A carregar diário...</p>
+  } @else if (!jogo) {
+    <p>Jogo não encontrado.</p>
+  } @else {
+    <header class="cabecalho-jogo">
+      <div>
+        <span class="badge">{{ jogo.status }}</span>
+        <h1>{{ jogo.titulo }}</h1>
+        <p>{{ jogo.genero }} • {{ jogo.plataforma }} • {{ jogo.horasJogadas }}h jogadas</p>
+      </div>
+    </header>
+
+    <section class="card-formulario">
+      <h2>Nova Anotação</h2>
+      <form (ngSubmit)="salvarAnotacao()" class="form-anotacao">
+        <div class="linha-dupla">
+          <input type="text" [(ngModel)]="titulo" name="titulo" placeholder="Título (ex: Porta selada em Caelid)" required />
+          
+          <select [(ngModel)]="categoria" name="categoria">
+            <option value="Lore">Lore</option>
+            <option value="Mapa / Acesso Bloqueado">Mapa / Acesso Bloqueado</option>
+            <option value="Chefe">Chefe</option>
+            <option value="Build / Item">Build / Item</option>
+          </select>
+        </div>
+
+        <textarea [(ngModel)]="descricao" name="descricao" rows="3" placeholder="Detalhes, localização, fraquezas ou pistas..." required></textarea>
+
+        <button type="submit" class="btn-primario">+ Registar Anotação</button>
+      </form>
+    </section>
+
+    <section class="lista-anotacoes">
+      <h2>Registos do Diário ({{ anotacoes.length }})</h2>
+
+      @if (anotacoes.length === 0) {
+        <p class="vazio">Nenhuma anotação registada para este jogo ainda.</p>
+      } @else {
+        <div class="anotacoes-grid">
+          @for (item of anotacoes; track item.id) {
+            <div class="card-anotacao" [class.resolvida]="item.resolvido">
+              <div class="topo-card">
+                <span class="tag-categoria">{{ item.categoria }}</span>
+                <span class="data">{{ item.dataRegistro | date:'dd/MM/yyyy' }}</span>
+              </div>
+
+              <h3>{{ item.titulo }}</h3>
+              <p>{{ item.descricao }}</p>
+
+              <div class="acoes-card">
+                <button (click)="alternarStatus(item)" class="btn-check">
+                  {{ item.resolvido ? '✅ Resolvido' : '⬜ Marcar como Resolvido' }}
+                </button>
+                <button (click)="excluirAnotacao(item.id)" class="btn-excluir">Remover</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>
