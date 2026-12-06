@@ -146,12 +146,19 @@
 
 .etiqueta-editorial {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.2em;
   color: #6ca89c;
-  margin-bottom: 1.15rem;
+  margin-bottom: 0.9rem;
   text-transform: uppercase;
+}
+
+.etiqueta-medieval {
+  font-size: 0.64rem;
+  letter-spacing: 0.24em;
+  color: #79b8ad;
+  margin-bottom: 0.65rem;
 }
 
 .hero-saudacao h1 {
@@ -263,15 +270,20 @@
 
 .login-overlay {
   width: 100%;
-  background: linear-gradient(
-    110deg,
-    rgba(9, 12, 11, 0.96) 0%,
-    rgba(9, 12, 11, 0.86) 55%,
-    rgba(16, 26, 23, 0.78) 100%
-  );
+  background: radial-gradient(
+      circle at 75% 30%,
+      rgba(52, 118, 128, 0.24) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      115deg,
+      rgba(8, 13, 15, 0.95) 0%,
+      rgba(10, 18, 20, 0.85) 55%,
+      rgba(14, 28, 32, 0.72) 100%
+    );
   display: flex;
   align-items: center;
-  padding: 3rem 2rem 1.8rem;
+  padding: 2.8rem 2rem 1.6rem;
   box-sizing: border-box;
 }
 
@@ -287,24 +299,25 @@
 
 .login-topo {
   text-align: left;
-  margin-top: 1.5rem;
+  margin-top: 1.2rem;
 }
 
-.login-caixa h1 {
+.titulo-principal-login {
   font-family: 'Cinzel', Georgia, serif;
-  font-size: 3.4rem;
-  margin: 0.35rem 0 1.2rem;
+  font-size: 4.1rem;
+  line-height: 1.05;
+  margin: 0.15rem 0 1.25rem;
   color: #ffffff;
   letter-spacing: 0.08em;
-  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 4px 32px rgba(45, 135, 145, 0.35), 0 4px 20px rgba(0, 0, 0, 0.9);
 }
 
 .login-descricao {
   max-width: 580px;
-  color: #b4c7c2;
+  color: #c2d4d8;
   font-size: 1.02rem;
   line-height: 1.68;
-  margin: 0 0 2.6rem;
+  margin: 0 0 2.5rem;
 }
 
 .login-pilares {
@@ -317,9 +330,9 @@
 }
 
 .pilar {
-  background: rgba(16, 23, 21, 0.85);
-  border: 1px solid #22302c;
-  border-top: 2px solid #529487;
+  background: rgba(13, 22, 24, 0.84);
+  border: 1px solid #24393e;
+  border-top: 2px solid #58a6b0;
   padding: 1.1rem 1.25rem;
   border-radius: 3px;
   display: flex;
@@ -331,45 +344,55 @@
   font-family: 'Cinzel', Georgia, serif;
   font-size: 0.78rem;
   letter-spacing: 0.12em;
-  color: #7eb8ad;
+  color: #7cc6cf;
 }
 
 .pilar span {
   font-size: 0.84rem;
-  color: #cbd6d3;
+  color: #d2e0e3;
 }
 
 .login-acao-central {
   display: flex;
   justify-content: center;
-  margin: 2.5rem 0 1.2rem;
+  margin: 2.2rem 0 1rem;
 }
 
 .btn-google-magico {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  background: linear-gradient(180deg, #16221f 0%, #0d1412 100%);
-  color: #e4eae8;
-  border: 1px solid #488579;
-  padding: 0.82rem 1.85rem;
+  gap: 0.65rem;
+  background: linear-gradient(180deg, #132226 0%, #0b1417 100%);
+  color: #e4f0f2;
+  border: 1px solid #4c939c;
+  padding: 0.72rem 1.55rem;
   border-radius: 3px;
   font-family: 'Cinzel', Georgia, serif;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   cursor: pointer;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.7), inset 0 0 10px rgba(82, 148, 135, 0.15);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.75), inset 0 0 12px rgba(88, 166, 176, 0.16);
   transition: all 0.3s ease;
 }
 
+.icone-google-arcano {
+  color: #7cc6cf;
+  flex-shrink: 0;
+  transition: color 0.3s ease;
+}
+
 .btn-google-magico:hover:not(:disabled) {
-  background: linear-gradient(180deg, #1f332e 0%, #121e1b 100%);
-  border-color: #8ce0cf;
+  background: linear-gradient(180deg, #1b3137 0%, #101e22 100%);
+  border-color: #93e4ee;
   color: #ffffff;
   transform: translateY(-2px);
-  box-shadow: 0 0 20px rgba(108, 196, 178, 0.45);
+  box-shadow: 0 0 22px rgba(108, 204, 216, 0.5), 0 0 42px rgba(88, 166, 176, 0.25);
+}
+
+.btn-google-magico:hover:not(:disabled) .icone-google-arcano {
+  color: #ffffff;
 }
 
 .btn-google-magico:disabled {
@@ -379,10 +402,10 @@
 
 .rodape-discreto {
   text-align: center;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   letter-spacing: 0.12em;
-  color: rgba(156, 178, 172, 0.45);
-  padding-top: 1rem;
+  color: rgba(176, 202, 207, 0.42);
+  padding-top: 0.8rem;
 }
 
 .rodape-interno {
@@ -464,10 +487,61 @@
   align-items: center;
   gap: 1rem;
   margin-bottom: 1.5rem;
-  padding: 0.9rem;
+  padding: 0.95rem;
   background: #090c0b;
   border: 1px solid #1e2a26;
   border-radius: 3px;
+  transition: all 0.4s ease;
+}
+
+.preview-perfil.revelacao-magica {
+  border-color: #7cc6cf;
+  background: radial-gradient(circle at 20% 50%, rgba(88, 166, 176, 0.22) 0%, #090c0b 70%);
+  box-shadow: 0 0 24px rgba(108, 204, 216, 0.35), inset 0 0 14px rgba(108, 204, 216, 0.15);
+  animation: pulsoArcano 1.4s ease-out;
+}
+
+.moldura-emblema-magica {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.revelacao-magica .moldura-emblema-magica::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1px solid #93e4ee;
+  border-radius: 4px;
+  animation: auraExpansao 1.1s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes pulsoArcano {
+  0% {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 rgba(108, 204, 216, 0);
+  }
+  45% {
+    transform: scale(1.015);
+    box-shadow: 0 0 32px rgba(124, 198, 207, 0.55);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 24px rgba(108, 204, 216, 0.35);
+  }
+}
+
+@keyframes auraExpansao {
+  0% {
+    opacity: 1;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
 }
 
 .avatar-grande {
@@ -493,8 +567,9 @@
 
 .preview-emblema {
   font-size: 0.78rem;
-  color: #6ca89c;
+  color: #7cc6cf;
   font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .form-perfil {
@@ -1374,21 +1449,34 @@
   }
 
   .login-overlay {
-    padding: 2rem 1.1rem 1.4rem;
+    padding: 2rem 1.15rem 1.3rem;
   }
 
-  .login-caixa h1 {
-    font-size: 2.2rem;
+  .etiqueta-medieval {
+    font-size: 0.56rem;
+    letter-spacing: 0.18em;
+  }
+
+  .titulo-principal-login {
+    font-size: 2.55rem;
+    margin-bottom: 1rem;
   }
 
   .login-descricao {
-    font-size: 0.94rem;
-    margin-bottom: 1.8rem;
+    font-size: 0.92rem;
+    margin-bottom: 1.6rem;
   }
 
   .btn-google-magico {
-    padding: 0.8rem 1.5rem;
-    font-size: 0.84rem;
+    padding: 0.58rem 1.15rem;
+    font-size: 0.74rem;
+    gap: 0.5rem;
+    letter-spacing: 0.06em;
+  }
+
+  .btn-google-magico svg {
+    width: 14px;
+    height: 14px;
   }
 
   .container {

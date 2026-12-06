@@ -20,7 +20,7 @@ export class Home implements OnInit, OnDestroy {
 
   private readonly rawgApiKey = '0bc9d222547444d797ed5fd720806a7a';
 
-  readonly bannerPadrao = 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1600&q=80';
+  readonly bannerPadrao = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80';
   readonly capaPadraoJogo = 'https://images.unsplash.com/photo-1519074069444-1ba4fff66d16?auto=format&fit=crop&w=900&q=80';
 
   readonly opcoesStatus: Array<'Em andamento' | 'Concluído' | 'Pausado'> = [
@@ -98,6 +98,7 @@ export class Home implements OnInit, OnDestroy {
   quizEtapa = 0;
   quizPontos = [0, 0, 0, 0, 0];
   emblemaSorteadoNome = '';
+  emblemaReveladoAnimacao = false;
 
   usuario: User | null = null;
   perfil: Perfil | null = null;
@@ -250,6 +251,7 @@ export class Home implements OnInit, OnDestroy {
       this.preencherCamposPerfil(this.perfil);
     }
     this.quizAberto = false;
+    this.emblemaReveladoAnimacao = false;
     this.erroPerfil = '';
     this.salvandoPerfil = false;
     this.editandoPerfil = true;
@@ -259,6 +261,7 @@ export class Home implements OnInit, OnDestroy {
   cancelarEdicaoPerfil() {
     this.editandoPerfil = false;
     this.quizAberto = false;
+    this.emblemaReveladoAnimacao = false;
     this.salvandoPerfil = false;
     this.erroPerfil = '';
     this.cdr.detectChanges();
@@ -268,6 +271,7 @@ export class Home implements OnInit, OnDestroy {
     this.quizAberto = true;
     this.quizEtapa = 0;
     this.quizPontos = [0, 0, 0, 0, 0];
+    this.emblemaReveladoAnimacao = false;
   }
 
   responderQuiz(indiceEmblema: number) {
@@ -284,6 +288,7 @@ export class Home implements OnInit, OnDestroy {
       this.perfilAvatarUrl = this.avataresPadrao[vencedor].url;
       this.emblemaSorteadoNome = this.avataresPadrao[vencedor].nome;
       this.quizAberto = false;
+      this.emblemaReveladoAnimacao = true;
     }
   }
 
@@ -292,6 +297,7 @@ export class Home implements OnInit, OnDestroy {
       this.perfilAvatarUrl = this.usuario.photoURL;
       this.emblemaSorteadoNome = 'Foto da Conta Google';
       this.quizAberto = false;
+      this.emblemaReveladoAnimacao = false;
     }
   }
 
@@ -336,6 +342,7 @@ export class Home implements OnInit, OnDestroy {
       this.perfil = novoPerfil;
       this.salvandoPerfil = false;
       this.editandoPerfil = false;
+      this.emblemaReveladoAnimacao = false;
       this.cdr.detectChanges();
 
       if (eraPrimeiroCadastro) {
