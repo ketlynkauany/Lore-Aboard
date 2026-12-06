@@ -24,7 +24,13 @@ import {
   onAuthStateChanged,
   User
 } from 'firebase/auth';
-import { Jogo } from '../models/jogo';
+import {
+  Jogo,
+  NotaLore,
+  PontoColeta,
+  BuildEquipamento,
+  SegredoJogo
+} from '../models/jogo';
 import { Anotacao } from '../models/anotacao';
 import { Perfil } from '../models/perfil';
 
@@ -113,6 +119,10 @@ export class Diario {
       status: jogo.status,
       horasJogadas: jogo.horasJogadas,
       capaUrl: jogo.capaUrl || '',
+      loreNotas: [],
+      pontosColeta: [],
+      builds: [],
+      segredos: [],
       dataCriacao: Timestamp.now()
     });
     return docRef.id;
@@ -137,9 +147,48 @@ export class Diario {
         data['horasJogadas'] ?? 0,
         data['capaUrl'],
         d.id,
-        data['userId']
+        data['userId'],
+        data['loreNotas'] ?? [],
+        data['pontosColeta'] ?? [],
+        data['builds'] ?? [],
+        data['segredos'] ?? []
       );
     });
+  }
+
+  async obterJogoPorId(id: string): Promise<Jogo | null> {
+    const ref = doc(this.db, 'jogos', id);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return new Jogo(
+      data['titulo'],
+      data['genero'],
+      data['plataforma'],
+      data['status'],
+      data['horasJogadas'] ?? 0,
+      data['capaUrl'],
+      snap.id,
+      data['userId'],
+      data['loreNotas'] ?? [],
+      data['pontosColeta'] ?? [],
+      data['builds'] ?? [],
+      data['segredos'] ?? []
+    );
+  }
+
+  async atualizarDiarioJogo(
+    id: string,
+    dados: {
+      status?: 'Em andamento' | 'Concluído' | 'Pausado';
+      horasJogadas?: number;
+      loreNotas?: NotaLore[];
+      pontosColeta?: PontoColeta[];
+      builds?: BuildEquipamento[];
+      segredos?: SegredoJogo[];
+    }
+  ): Promise<void> {
+    await updateDoc(doc(this.db, 'jogos', id), dados);
   }
 
   async removerJogo(id: string): Promise<void> {
@@ -184,5 +233,25 @@ export class Diario {
 
   async removerAnotacao(id: string): Promise<void> {
     await deleteDoc(doc(this.db, 'anotacoes', id));
+  }
+  async atualizarJogo(
+    id: string,
+    dados: {
+      titulo: string;
+      genero: string;
+      plataforma: string;
+      status: 'Em andamento' | 'Concluído' | 'Pausado';
+      horasJogadas: number;
+      capaUrl?: string;
+    }
+  ): Promise<void> {
+    await updateDoc(doc(this.db, 'jogos', id), {
+      titulo: dados.titulo,
+      genero: dados.genero,
+      plataforma: dados.plataforma,
+      status: dados.status,
+      horasJogadas: dados.horasJogadas,
+      capaUrl: dados.capaUrl || ''
+    });
   }
 }

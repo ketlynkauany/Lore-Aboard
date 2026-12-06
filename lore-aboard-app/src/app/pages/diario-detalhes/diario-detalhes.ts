@@ -3,8 +3,15 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { Diario } from '../../services/diario';
-import { Jogo } from '../../models/jogo';
-import { Anotacao } from '../../models/anotacao';
+import {
+  Jogo,
+  NotaLore,
+  PontoColeta,
+  BuildEquipamento,
+  SegredoJogo
+} from '../../models/jogo';
+
+type AbaAtiva = 'lore' | 'mapa' | 'builds' | 'segredos';
 
 @Component({
   selector: 'app-diario-detalhes',
@@ -18,13 +25,31 @@ export class DiarioDetalhes implements OnInit {
 
   jogoId = '';
   jogo?: Jogo;
-  anotacoes: Anotacao[] = [];
   carregando = true;
+  salvando = false;
+  abaAtiva: AbaAtiva = 'lore';
+  mensagemErro = '';
+  mensagemSucesso = '';
 
-  // Campos do formulário de anotação
-  titulo = '';
-  categoria: 'Lore' | 'Mapa / Acesso Bloqueado' | 'Chefe' | 'Build / Item' = 'Lore';
-  descricao = '';
+  // Campos Lore
+  loreTitulo = '';
+  loreConteudo = '';
+
+  // Campos Pontos de Coleta
+  coletaRegiao = '';
+  coletaItem = '';
+  coletaReferencia = '';
+
+  // Campos Builds
+  buildNome = '';
+  buildArma = '';
+  buildArmadura = '';
+  buildAcessorios = '';
+  buildAtributos = '';
+
+  // Campos Segredos
+  segredoTitulo = '';
+  segredoDica = '';
 
   async ngOnInit() {
     this.jogoId = this.route.snapshot.paramMap.get('id') || '';
@@ -33,54 +58,223 @@ export class DiarioDetalhes implements OnInit {
     }
   }
 
+  selecionarAba(aba: AbaAtiva) {
+    this.abaAtiva = aba;
+    this.mensagemErro = '';
+    this.mensagemSucesso = '';
+  }
+
+  private exibirFeedback(tipo: 'erro' | 'sucesso', texto: string) {
+    if (tipo === 'erro') {
+      this.mensagemErro = texto;
+      this.mensagemSucesso = '';
+    } else {
+      this.mensagemSucesso = texto;
+      this.mensagemErro = '';
+      setTimeout(() => (this.mensagemSucesso = ''), 3000);
+    }
+  }
+
+  private gerarId(): string {
+    return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+  }
+
   async carregarDados() {
     this.carregando = true;
     try {
-      const jogos = await this.diarioService.listarJogos();
-      this.jogo = jogos.find(j => j.id === this.jogoId);
-      this.anotacoes = await this.diarioService.listarAnotacoesPorJogo(this.jogoId);
+      const encontrado = await this.diarioService.obterJogoPorId(this.jogoId);
+      if (encontrado) {
+        this.jogo = encontrado;
+      }
     } catch (erro) {
       console.error('Erro ao carregar diário:', erro);
+      this.exibirFeedback('erro', 'Não foi possível carregar os dados deste diário.');
     } finally {
       this.carregando = false;
     }
   }
 
-  async salvarAnotacao() {
-    if (!this.titulo.trim() || !this.descricao.trim()) {
-      alert('Preenche o título e a descrição da anotação!');
+  async atualizarProgressoJogo() {
+    if (!this.jogo || !this.jogo.id) return;
+    if (this.jogo.horasJogadas < 0 || isNaN(Number(this.jogo.horasJogadas))) {
+      this.exibirFeedback('erro', 'As horas jogadas devem ser um número igual ou maior que zero.');
       return;
     }
 
-    const novaAnotacao = new Anotacao(
-      this.jogoId,
-      this.titulo,
-      this.categoria,
-      this.descricao,
-      false,
-      new Date()
-    );
-
-    await this.diarioService.adicionarAnotacao(novaAnotacao);
-
-    this.titulo = '';
-    this.categoria = 'Lore';
-    this.descricao = '';
-
-    await this.carregarDados();
-  }
-
-  async alternarStatus(anotacao: Anotacao) {
-    if (!anotacao.id) return;
-    anotacao.alternarResolvido();
-    await this.diarioService.atualizarStatusAnotacao(anotacao.id, anotacao.resolvido);
-  }
-
-  async excluirAnotacao(id?: string) {
-    if (!id) return;
-    if (confirm('Remover esta anotação?')) {
-      await this.diarioService.removerAnotacao(id);
-      await this.carregarDados();
+    this.salvando = true;
+    try {
+      await this.diarioService.atualizarDiarioJogo(this.jogo.id, {
+        status: this.jogo.status,
+        horasJogadas: Number(this.jogo.horasJogadas)
+      });
+      this.exibirFeedback('sucesso', 'Progresso da campanha atualizado!');
+    } catch {
+      this.exibirFeedback('erro', 'Erro ao atualizar o progresso.');
+    } finally {
+      this.salvando = false;
     }
+  }
+
+  // --- 1. LORE (HISTÓRIA) ---
+  async adicionarLore() {
+    if (!this.jogo?.id) return;
+    if (this.loreTitulo.trim().length < 3 || this.loreConteudo.trim().length < 5) {
+      this.exibirFeedback('erro', 'Informe um título (mín. 3 letras) e o relato da história (mín. 5 letras).');
+      return;
+    }
+
+    const novaNota: NotaLore = {
+      id: this.gerarId(),
+      titulo: this.loreTitulo.trim(),
+      conteudo: this.loreConteudo.trim(),
+      data: new Date().toLocaleDateString('pt-BR')
+    };
+
+    const listaAtualizada = [novaNota, ...this.jogo.loreNotas];
+    this.salvando = true;
+    try {
+      await this.diarioService.atualizarDiarioJogo(this.jogo.id, { loreNotas: listaAtualizada });
+      this.jogo.loreNotas = listaAtualizada;
+      this.loreTitulo = '';
+      this.loreConteudo = '';
+      this.exibirFeedback('sucesso', 'Registro de Lore adicionado ao grimório!');
+    } finally {
+      this.salvando = false;
+    }
+  }
+
+  async removerLore(id: string) {
+    if (!this.jogo?.id || !confirm('Remover esta anotação de história?')) return;
+    const listaAtualizada = this.jogo.loreNotas.filter(n => n.id !== id);
+    await this.diarioService.atualizarDiarioJogo(this.jogo.id, { loreNotas: listaAtualizada });
+    this.jogo.loreNotas = listaAtualizada;
+  }
+
+  // --- 2. PONTOS DE COLETA NO MAPA ---
+  async adicionarPontoColeta() {
+    if (!this.jogo?.id) return;
+    if (!this.coletaRegiao.trim() || !this.coletaItem.trim()) {
+      this.exibirFeedback('erro', 'Preencha a região/local do mapa e o item ou recurso encontrado.');
+      return;
+    }
+
+    const novoPonto: PontoColeta = {
+      id: this.gerarId(),
+      regiao: this.coletaRegiao.trim(),
+      item: this.coletaItem.trim(),
+      referencia: this.coletaReferencia.trim() || 'Sem referência adicional',
+      coletado: false
+    };
+
+    const listaAtualizada = [novoPonto, ...this.jogo.pontosColeta];
+    this.salvando = true;
+    try {
+      await this.diarioService.atualizarDiarioJogo(this.jogo.id, { pontosColeta: listaAtualizada });
+      this.jogo.pontosColeta = listaAtualizada;
+      this.coletaRegiao = '';
+      this.coletaItem = '';
+      this.coletaReferencia = '';
+      this.exibirFeedback('sucesso', 'Ponto de coleta marcado no mapa!');
+    } finally {
+      this.salvando = false;
+    }
+  }
+
+  async alternarColetado(ponto: PontoColeta) {
+    if (!this.jogo?.id) return;
+    ponto.coletado = !ponto.coletado;
+    await this.diarioService.atualizarDiarioJogo(this.jogo.id, { pontosColeta: this.jogo.pontosColeta });
+  }
+
+  async removerPontoColeta(id: string) {
+    if (!this.jogo?.id || !confirm('Remover este ponto de coleta?')) return;
+    const listaAtualizada = this.jogo.pontosColeta.filter(p => p.id !== id);
+    await this.diarioService.atualizarDiarioJogo(this.jogo.id, { pontosColeta: listaAtualizada });
+    this.jogo.pontosColeta = listaAtualizada;
+  }
+
+  // --- 3. BUILDS DE EQUIPAMENTOS ---
+  async adicionarBuild() {
+    if (!this.jogo?.id) return;
+    if (!this.buildNome.trim() || !this.buildArma.trim()) {
+      this.exibirFeedback('erro', 'Informe pelo menos o nome da Build e a Arma/Equipamento principal.');
+      return;
+    }
+
+    const novaBuild: BuildEquipamento = {
+      id: this.gerarId(),
+      nomeBuild: this.buildNome.trim(),
+      armaPrincipal: this.buildArma.trim(),
+      armadura: this.buildArmadura.trim() || 'Padrão / Livre',
+      acessorios: this.buildAcessorios.trim() || 'Nenhum registrado',
+      atributosFoco: this.buildAtributos.trim() || 'Equilibrado'
+    };
+
+    const listaAtualizada = [novaBuild, ...this.jogo.builds];
+    this.salvando = true;
+    try {
+      await this.diarioService.atualizarDiarioJogo(this.jogo.id, { builds: listaAtualizada });
+      this.jogo.builds = listaAtualizada;
+      this.buildNome = '';
+      this.buildArma = '';
+      this.buildArmadura = '';
+      this.buildAcessorios = '';
+      this.buildAtributos = '';
+      this.exibirFeedback('sucesso', 'Build de equipamentos salva com sucesso!');
+    } finally {
+      this.salvando = false;
+    }
+  }
+
+  async removerBuild(id: string) {
+    if (!this.jogo?.id || !confirm('Excluir esta build?')) return;
+    const listaAtualizada = this.jogo.builds.filter(b => b.id !== id);
+    await this.diarioService.atualizarDiarioJogo(this.jogo.id, { builds: listaAtualizada });
+    this.jogo.builds = listaAtualizada;
+  }
+
+  // --- 4. SEGREDOS ENCONTRADOS ---
+  async adicionarSegredo() {
+    if (!this.jogo?.id) return;
+    if (!this.segredoTitulo.trim()) {
+      this.exibirFeedback('erro', 'Digite o nome ou pista do segredo.');
+      return;
+    }
+
+    const novoSegredo: SegredoJogo = {
+      id: this.gerarId(),
+      titulo: this.segredoTitulo.trim(),
+      dicaLocal: this.segredoDica.trim() || 'Localização não especificada',
+      descoberto: false
+    };
+
+    const listaAtualizada = [novoSegredo, ...this.jogo.segredos];
+    this.salvando = true;
+    try {
+      await this.diarioService.atualizarDiarioJogo(this.jogo.id, { segredos: listaAtualizada });
+      this.jogo.segredos = listaAtualizada;
+      this.segredoTitulo = '';
+      this.segredoDica = '';
+      this.exibirFeedback('sucesso', 'Segredo registrado na lista!');
+    } finally {
+      this.salvando = false;
+    }
+  }
+
+  async alternarSegredo(segredo: SegredoJogo) {
+    if (!this.jogo?.id) return;
+    segredo.descoberto = !segredo.descoberto;
+    await this.diarioService.atualizarDiarioJogo(this.jogo.id, { segredos: this.jogo.segredos });
+  }
+
+  async removerSegredo(id: string) {
+    if (!this.jogo?.id || !confirm('Remover este segredo?')) return;
+    const listaAtualizada = this.jogo.segredos.filter(s => s.id !== id);
+    await this.diarioService.atualizarDiarioJogo(this.jogo.id, { segredos: listaAtualizada });
+    this.jogo.segredos = listaAtualizada;
+  }
+
+  get totalSegredosDescobertos(): number {
+    return this.jogo?.segredos.filter(s => s.descoberto).length || 0;
   }
 }

@@ -896,6 +896,16 @@
   cursor: pointer;
 }
 
+.acoes-form-campanha {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.acoes-form-campanha .btn-primario {
+  flex: 1;
+}
+
 .btn-primario {
   padding: 0.9rem 1.2rem;
   border: none;
@@ -1020,6 +1030,73 @@
   object-fit: cover;
 }
 
+.menu-card-container {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  z-index: 10;
+}
+
+.btn-tres-pontos {
+  width: 30px;
+  height: 30px;
+  border-radius: 3px;
+  background: rgba(9, 12, 11, 0.88);
+  color: #e4eae8;
+  border: 1px solid #2a3c37;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s;
+}
+
+.btn-tres-pontos:hover {
+  border-color: #529487;
+  background: #162420;
+  color: #ffffff;
+}
+
+.dropdown-card {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  min-width: 135px;
+  background: #101715;
+  border: 1px solid #3d7a6e;
+  border-radius: 3px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dropdown-card button {
+  background: transparent;
+  border: none;
+  color: #e4eae8;
+  text-align: left;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.dropdown-card button:hover {
+  background: #182421;
+}
+
+.dropdown-card button.opcao-remover {
+  color: #e5a3a3;
+  border-top: 1px solid #1e2a26;
+}
+
+.dropdown-card button.opcao-remover:hover {
+  background: rgba(140, 59, 59, 0.22);
+}
+
 .badge {
   position: absolute;
   top: 0.7rem;
@@ -1098,4 +1175,127 @@
 .btn-excluir:hover {
   border-color: #8c3b3b;
   color: #e5a3a3;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 0.75rem 1rem;
+  }
+
+  .navbar-conteudo {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  .marca-titulo {
+    font-size: 0.88rem;
+    letter-spacing: 0.12em;
+  }
+
+  .perfil-acoes {
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid #1e2a26;
+    padding-top: 0.55rem;
+  }
+
+  .perfil-bloco {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .hero-conteudo {
+    padding: 2rem 1rem 1.8rem;
+    gap: 1.8rem;
+  }
+
+  .hero-saudacao h1 {
+    font-size: 1.65rem;
+  }
+
+  .destaque-jogo-box {
+    min-width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .hero-barra-metricas {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .metrica-divisor {
+    display: none;
+  }
+
+  .login-overlay {
+    padding: 2rem 1rem;
+  }
+
+  .login-caixa h1 {
+    font-size: 2.2rem;
+  }
+
+  .login-descricao {
+    font-size: 0.94rem;
+    margin-bottom: 1.6rem;
+  }
+
+  .btn-google-magico {
+    width: 100%;
+    justify-content: center;
+    padding: 0.9rem 1.2rem;
+    font-size: 0.85rem;
+  }
+
+  .container {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .onboarding-card {
+    padding: 1.5rem 1.2rem;
+  }
+
+  .acoes-onboarding {
+    flex-direction: column;
+  }
+
+  .painel-formulario {
+    padding: 1.2rem;
+  }
+
+  .busca-api {
+    flex-direction: column;
+  }
+
+  .btn-buscar {
+    padding: 0.75rem 1rem;
+    width: 100%;
+  }
+
+  .seletor-status-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .input-outro-box {
+    max-width: 100%;
+  }
+
+  .filtros-biblioteca {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .input-filtro,
+  .select-filtro {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .grid-cards {
+    grid-template-columns: 1fr;
+  }
 }

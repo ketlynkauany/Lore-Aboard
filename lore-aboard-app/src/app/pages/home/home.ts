@@ -92,6 +92,9 @@ export class Home implements OnInit, OnDestroy {
   capaUrl = '';
   erroFormulario = '';
 
+  jogoEmEdicaoId: string | null = null;
+  menuAbertoId: string | null = null;
+
   ngOnInit() {
     this.authUnsubscribe = this.diarioService.observarUsuario(async (user) => {
       this.usuario = user;
@@ -390,23 +393,39 @@ export class Home implements OnInit, OnDestroy {
     return true;
   }
 
-  async salvarJogo() {
-    if (!this.validarFormulario()) {
-      this.cdr.detectChanges();
-      return;
-    }
+  alternarMenuCard(id?: string, event?: Event) {
+    if (event) event.stopPropagation();
+    if (!id) return;
+    this.menuAbertoId = this.menuAbertoId === id ? null : id;
+  }
 
-    const novoJogo = new Jogo(
-      this.titulo.trim(),
-      this.generosSelecionados.join(', '),
-      this.plataformasSelecionadas.join(', '),
-      this.status,
-      Number(this.horasJogadas) || 0,
-      this.capaUrl.trim() || this.capaPadraoJogo
-    );
+  iniciarEdicaoJogo(jogo: Jogo) {
+    if (!jogo.id) return;
+    this.menuAbertoId = null;
+    this.jogoEmEdicaoId = jogo.id;
+    this.titulo = jogo.titulo;
+    this.status = jogo.status;
+    this.horasJogadas = Number(jogo.horasJogadas) || 0;
+    this.capaUrl = jogo.capaUrl || '';
 
-    await this.diarioService.adicionarJogo(novoJogo);
+    const generosAtuais = jogo.genero
+      ? jogo.genero.split(',').map(g => g.trim()).filter(Boolean)
+      : [];
+    this.generosSugeridos = Array.from(new Set([...this.generosSugeridos, ...generosAtuais]));
+    this.generosSelecionados = generosAtuais;
 
+    const plataformasAtuais = jogo.plataforma
+      ? jogo.plataforma.split(',').map(p => p.trim()).filter(Boolean)
+      : [];
+    this.plataformasSugeridas = Array.from(new Set([...this.plataformasSugeridas, ...plataformasAtuais]));
+    this.plataformasSelecionadas = plataformasAtuais;
+
+    this.erroFormulario = '';
+    window.scrollTo({ top: 320, behavior: 'smooth' });
+  }
+
+  cancelarEdicaoJogo() {
+    this.jogoEmEdicaoId = null;
     this.titulo = '';
     this.generosSelecionados = [];
     this.plataformasSelecionadas = [];
@@ -416,7 +435,38 @@ export class Home implements OnInit, OnDestroy {
     this.horasJogadas = 0;
     this.capaUrl = '';
     this.erroFormulario = '';
+  }
 
+  async salvarJogo() {
+    if (!this.validarFormulario()) {
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const dadosCampanha = {
+      titulo: this.titulo.trim(),
+      genero: this.generosSelecionados.join(', '),
+      plataforma: this.plataformasSelecionadas.join(', '),
+      status: this.status,
+      horasJogadas: Number(this.horasJogadas) || 0,
+      capaUrl: this.capaUrl.trim() || this.capaPadraoJogo
+    };
+
+    if (this.jogoEmEdicaoId) {
+      await this.diarioService.atualizarJogo(this.jogoEmEdicaoId, dadosCampanha);
+    } else {
+      const novoJogo = new Jogo(
+        dadosCampanha.titulo,
+        dadosCampanha.genero,
+        dadosCampanha.plataforma,
+        dadosCampanha.status,
+        dadosCampanha.horasJogadas,
+        dadosCampanha.capaUrl
+      );
+      await this.diarioService.adicionarJogo(novoJogo);
+    }
+
+    this.cancelarEdicaoJogo();
     await this.carregarJogos();
   }
 

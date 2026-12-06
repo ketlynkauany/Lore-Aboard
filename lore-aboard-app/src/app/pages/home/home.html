@@ -223,7 +223,7 @@
     <section class="painel-formulario">
       <div class="secao-cabecalho">
         <span class="secao-indice">I</span>
-        <h2>Registar Nova Campanha</h2>
+        <h2>{{ jogoEmEdicaoId ? 'Editar Campanha Existente' : 'Registar Nova Campanha' }}</h2>
       </div>
 
       <div class="busca-api">
@@ -370,7 +370,16 @@
           }
         </div>
 
-        <button type="submit" class="btn-primario">Selar Campanha no Diário</button>
+        <div class="acoes-form-campanha">
+          <button type="submit" class="btn-primario">
+            {{ jogoEmEdicaoId ? 'Guardar Alterações' : 'Selar Campanha no Diário' }}
+          </button>
+          @if (jogoEmEdicaoId) {
+            <button type="button" (click)="cancelarEdicaoJogo()" class="btn-secundario">
+              Cancelar Edição
+            </button>
+          }
+        </div>
       </form>
     </section>
 
@@ -416,6 +425,29 @@
                   class="capa"
                   (error)="jogo.capaUrl = capaPadraoJogo"
                 />
+
+                <div class="menu-card-container">
+                  <button
+                    type="button"
+                    class="btn-tres-pontos"
+                    (click)="alternarMenuCard(jogo.id, $event)"
+                    title="Opções da campanha"
+                  >
+                    ⋮
+                  </button>
+
+                  @if (menuAbertoId === jogo.id) {
+                    <div class="dropdown-card">
+                      <button type="button" (click)="iniciarEdicaoJogo(jogo)">
+                        ✎ Editar
+                      </button>
+                      <button type="button" class="opcao-remover" (click)="menuAbertoId = null; excluirJogo(jogo.id)">
+                        ✕ Remover
+                      </button>
+                    </div>
+                  }
+                </div>
+
                 <span class="badge">{{ jogo.status }}</span>
               </div>
 
@@ -427,7 +459,6 @@
 
               <div class="acoes">
                 <a [routerLink]="['/jogo', jogo.id]" class="btn-abrir">Abrir Diário</a>
-                <button (click)="excluirJogo(jogo.id)" class="btn-excluir">Remover</button>
               </div>
             </article>
           }
