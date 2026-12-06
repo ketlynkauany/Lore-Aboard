@@ -6,24 +6,24 @@
   @if (carregando) {
     <div class="estado-carregando">
       <div class="spinner"></div>
-      <p>A abrir páginas do diário...</p>
+      <p>Abrindo páginas do diário...</p>
     </div>
   } @else if (!jogo) {
     <div class="estado-vazio">
-      <h2>Campanha não encontrada</h2>
-      <p>Não foi possível localizar os registros deste título.</p>
-      <a routerLink="/" class="btn-primario">Voltar ao início</a>
+      <h2>Diário não encontrado</h2>
+      <p>Este jogo não existe ou você precisa estar logado para acessá-lo.</p>
+      <a routerLink="/" class="btn-primario">Ir para a Biblioteca</a>
     </div>
   } @else {
-    <header class="cabecalho-jogo" [style.backgroundImage]="jogo.capaUrl ? 'url(' + jogo.capaUrl + ')' : 'none'">
+    <header class="cabecalho-jogo" [style.background-image]="jogo.capaUrl ? 'url(' + jogo.capaUrl + ')' : 'none'">
       <div class="cabecalho-overlay">
         <div class="cabecalho-info">
-          <span class="etiqueta-genero">{{ jogo.genero }} · {{ jogo.plataforma }}</span>
+          <span class="etiqueta-genero">{{ jogo.genero }} • {{ jogo.plataforma }}</span>
           <h1>{{ jogo.titulo }}</h1>
 
           <div class="controles-progresso">
             <div class="campo-inline">
-              <label>Estado:</label>
+              <label>Status</label>
               <select [(ngModel)]="jogo.status">
                 <option value="Em andamento">Em andamento</option>
                 <option value="Concluído">Concluído</option>
@@ -32,12 +32,12 @@
             </div>
 
             <div class="campo-inline">
-              <label>Horas:</label>
-              <input type="number" [(ngModel)]="jogo.horasJogadas" min="0" max="50000" />
+              <label>Horas</label>
+              <input type="number" min="0" [(ngModel)]="jogo.horasJogadas" />
             </div>
 
-            <button type="button" (click)="atualizarProgressoJogo()" [disabled]="salvando" class="btn-salvar-topo">
-              {{ salvando ? 'A guardar...' : 'Atualizar Progresso' }}
+            <button type="button" class="btn-salvar-topo" (click)="atualizarProgressoJogo()" [disabled]="salvando">
+              {{ salvando ? 'Salvando...' : 'Salvar Progresso' }}
             </button>
           </div>
         </div>
@@ -53,150 +53,142 @@
 
     <nav class="abas-pilares">
       <button type="button" [class.ativa]="abaAtiva === 'lore'" (click)="selecionarAba('lore')">
-        I · Lore & História ({{ jogo.loreNotas.length }})
+        História & Lore ({{ jogo.loreNotas.length }})
       </button>
       <button type="button" [class.ativa]="abaAtiva === 'mapa'" (click)="selecionarAba('mapa')">
-        II · Pontos de Coleta ({{ jogo.pontosColeta.length }})
+        Pontos no Mapa ({{ jogo.pontosColeta.length }})
       </button>
       <button type="button" [class.ativa]="abaAtiva === 'builds'" (click)="selecionarAba('builds')">
-        III · Builds ({{ jogo.builds.length }})
+        Equipamentos & Builds ({{ jogo.builds.length }})
       </button>
       <button type="button" [class.ativa]="abaAtiva === 'segredos'" (click)="selecionarAba('segredos')">
-        IV · Segredos ({{ totalSegredosDescobertos }}/{{ jogo.segredos.length }})
+        Segredos ({{ totalSegredosDescobertos }}/{{ jogo.segredos.length }})
       </button>
     </nav>
 
-    <!-- ABA 1: LORE -->
     @if (abaAtiva === 'lore') {
       <section class="pilar-secao">
-        <form (ngSubmit)="adicionarLore()" class="form-pilar">
-          <h3>Novo Registro de Lore / História</h3>
-          <input type="text" [(ngModel)]="loreTitulo" name="loreTitulo" placeholder="Título do capítulo, personagem ou evento..." required />
-          <textarea [(ngModel)]="loreConteudo" name="loreConteudo" rows="4" placeholder="Escreve os detalhes da história, teorias ou decisões importantes..." required></textarea>
-          <button type="submit" [disabled]="salvando" class="btn-primario">Registar Lore</button>
+        <form class="form-pilar" (ngSubmit)="adicionarLore()">
+          <h3>Registrar Acontecimento ou Lore</h3>
+          <input type="text" [(ngModel)]="loreTitulo" name="loreTitulo" placeholder="Título do capítulo, missão ou teoria..." />
+          <textarea [(ngModel)]="loreConteudo" name="loreConteudo" rows="4" placeholder="Anote detalhes da história, diálogos marcantes ou escolhas feitas..."></textarea>
+          <button type="submit" class="btn-primario" [disabled]="salvando">Salvar na História</button>
         </form>
 
         <div class="lista-registros">
           @if (jogo.loreNotas.length === 0) {
-            <p class="vazio">Nenhuma anotação de história registada ainda.</p>
-          } @else {
-            @for (nota of jogo.loreNotas; track nota.id) {
-              <article class="card-registro">
-                <div class="card-topo">
-                  <h4>{{ nota.titulo }}</h4>
-                  <div class="card-acoes">
-                    <span class="data-tag">{{ nota.data }}</span>
-                    <button type="button" (click)="removerLore(nota.id)" class="btn-remover">Remover</button>
-                  </div>
+            <p class="vazio">Nenhuma anotação de história registrada ainda.</p>
+          }
+          @for (nota of jogo.loreNotas; track nota.id) {
+            <article class="card-registro">
+              <div class="card-topo">
+                <h4>{{ nota.titulo }}</h4>
+                <div class="card-acoes">
+                  <span class="data-tag">{{ nota.data }}</span>
+                  <button type="button" class="btn-remover" (click)="removerLore(nota.id)">Remover</button>
                 </div>
-                <p class="texto-lore">{{ nota.conteudo }}</p>
-              </article>
-            }
+              </div>
+              <p class="texto-lore">{{ nota.conteudo }}</p>
+            </article>
           }
         </div>
       </section>
     }
 
-    <!-- ABA 2: PONTOS DE COLETA -->
     @if (abaAtiva === 'mapa') {
       <section class="pilar-secao">
-        <form (ngSubmit)="adicionarPontoColeta()" class="form-pilar">
+        <form class="form-pilar" (ngSubmit)="adicionarPontoColeta()">
           <h3>Marcar Ponto de Coleta no Mapa</h3>
           <div class="grid-2">
-            <input type="text" [(ngModel)]="coletaRegiao" name="coletaRegiao" placeholder="Região / Área (ex: Limgrave, Ato 2)..." required />
-            <input type="text" [(ngModel)]="coletaItem" name="coletaItem" placeholder="Item, baú, NPC ou recurso..." required />
+            <input type="text" [(ngModel)]="coletaRegiao" name="coletaRegiao" placeholder="Região, bioma ou sala do mapa..." />
+            <input type="text" [(ngModel)]="coletaItem" name="coletaItem" placeholder="Item, recurso ou chave encontrada..." />
           </div>
-          <input type="text" [(ngModel)]="coletaReferencia" name="coletaReferencia" placeholder="Ponto de referência ou como chegar (opcional)..." />
-          <button type="submit" [disabled]="salvando" class="btn-primario">Adicionar Marcador</button>
+          <input type="text" [(ngModel)]="coletaReferencia" name="coletaReferencia" placeholder="Ponto de referência (opcional)" />
+          <button type="submit" class="btn-primario" [disabled]="salvando">Adicionar Ponto</button>
         </form>
 
         <div class="lista-registros">
           @if (jogo.pontosColeta.length === 0) {
             <p class="vazio">Nenhum ponto de coleta marcado no mapa.</p>
-          } @else {
-            @for (ponto of jogo.pontosColeta; track ponto.id) {
-              <article class="card-registro" [class.concluido]="ponto.coletado">
-                <div class="card-topo">
-                  <label class="check-label">
-                    <input type="checkbox" [checked]="ponto.coletado" (change)="alternarColetado(ponto)" />
-                    <span><strong>{{ ponto.item }}</strong> — {{ ponto.regiao }}</span>
-                  </label>
-                  <button type="button" (click)="removerPontoColeta(ponto.id)" class="btn-remover">Remover</button>
-                </div>
-                <p class="sub-info">{{ ponto.referencia }}</p>
-              </article>
-            }
+          }
+          @for (ponto of jogo.pontosColeta; track ponto.id) {
+            <article class="card-registro" [class.concluido]="ponto.coletado">
+              <div class="card-topo">
+                <label class="check-label">
+                  <input type="checkbox" [checked]="ponto.coletado" (change)="alternarColetado(ponto)" />
+                  <span><strong>{{ ponto.regiao }}</strong> — {{ ponto.item }}</span>
+                </label>
+                <button type="button" class="btn-remover" (click)="removerPontoColeta(ponto.id)">Remover</button>
+              </div>
+              <p class="sub-info">Referência: {{ ponto.referencia }}</p>
+            </article>
           }
         </div>
       </section>
     }
 
-    <!-- ABA 3: BUILDS -->
     @if (abaAtiva === 'builds') {
       <section class="pilar-secao">
-        <form (ngSubmit)="adicionarBuild()" class="form-pilar">
-          <h3>Registar Build de Equipamentos</h3>
+        <form class="form-pilar" (ngSubmit)="adicionarBuild()">
+          <h3>Salvar Loadout / Configuração de Equipamentos</h3>
           <div class="grid-2">
-            <input type="text" [(ngModel)]="buildNome" name="buildNome" placeholder="Nome da Build (ex: Sangramento, Mago Arcano)..." required />
-            <input type="text" [(ngModel)]="buildArma" name="buildArma" placeholder="Arma / Equipamento principal..." required />
+            <input type="text" [(ngModel)]="buildNome" name="buildNome" placeholder="Nome do conjunto (ex: Exploração, Boss, PvP)..." />
+            <input type="text" [(ngModel)]="buildArma" name="buildArma" placeholder="Item ou arma principal..." />
           </div>
           <div class="grid-2">
-            <input type="text" [(ngModel)]="buildArmadura" name="buildArmadura" placeholder="Conjunto de Armadura / Traje..." />
-            <input type="text" [(ngModel)]="buildAcessorios" name="buildAcessorios" placeholder="Talismãs, anéis ou habilidades..." />
+            <input type="text" [(ngModel)]="buildArmadura" name="buildArmadura" placeholder="Defesa, traje ou suporte (opcional)" />
+            <input type="text" [(ngModel)]="buildAcessorios" name="buildAcessorios" placeholder="Itens extras, habilidades ou encantamentos (opcional)" />
           </div>
-          <input type="text" [(ngModel)]="buildAtributos" name="buildAtributos" placeholder="Atributos foco (ex: Destreza 50, Vigor 40)..." />
-          <button type="submit" [disabled]="salvando" class="btn-primario">Guardar Build</button>
+          <input type="text" [(ngModel)]="buildAtributos" name="buildAtributos" placeholder="Objetivo ou estratégia deste loadout (opcional)" />
+          <button type="submit" class="btn-primario" [disabled]="salvando">Salvar Equipamentos</button>
         </form>
 
         <div class="lista-registros">
           @if (jogo.builds.length === 0) {
-            <p class="vazio">Nenhuma build de equipamentos guardada.</p>
-          } @else {
-            @for (b of jogo.builds; track b.id) {
-              <article class="card-registro">
-                <div class="card-topo">
-                  <h4>{{ b.nomeBuild }}</h4>
-                  <button type="button" (click)="removerBuild(b.id)" class="btn-remover">Excluir</button>
-                </div>
-                <div class="build-detalhes">
-                  <p><strong>Arma Principal:</strong> {{ b.armaPrincipal }}</p>
-                  <p><strong>Armadura:</strong> {{ b.armadura }}</p>
-                  <p><strong>Acessórios:</strong> {{ b.acessorios }}</p>
-                  <p><strong>Atributos:</strong> {{ b.atributosFoco }}</p>
-                </div>
-              </article>
-            }
+            <p class="vazio">Nenhuma configuração de equipamentos salva.</p>
+          }
+          @for (b of jogo.builds; track b.id) {
+            <article class="card-registro">
+              <div class="card-topo">
+                <h4>{{ b.nomeBuild }}</h4>
+                <button type="button" class="btn-remover" (click)="removerBuild(b.id)">Remover</button>
+              </div>
+              <div class="build-detalhes">
+                <p><strong>Principal:</strong> {{ b.armaPrincipal }}</p>
+                <p><strong>Defesa / Suporte:</strong> {{ b.armadura }}</p>
+                <p><strong>Extras / Habilidades:</strong> {{ b.acessorios }}</p>
+                <p><strong>Estratégia:</strong> {{ b.atributosFoco }}</p>
+              </div>
+            </article>
           }
         </div>
       </section>
     }
 
-    <!-- ABA 4: SEGREDOS -->
     @if (abaAtiva === 'segredos') {
       <section class="pilar-secao">
-        <form (ngSubmit)="adicionarSegredo()" class="form-pilar">
-          <h3>Registar Segredo, Easter Egg ou Passagem Oculta</h3>
-          <input type="text" [(ngModel)]="segredoTitulo" name="segredoTitulo" placeholder="Nome do segredo ou chefe opcional..." required />
-          <input type="text" [(ngModel)]="segredoDica" name="segredoDica" placeholder="Pista, enigma ou requisito para desbloquear..." />
-          <button type="submit" [disabled]="salvando" class="btn-primario">Adicionar Segredo</button>
+        <form class="form-pilar" (ngSubmit)="adicionarSegredo()">
+          <h3>Registrar Segredo ou Descoberta</h3>
+          <input type="text" [(ngModel)]="segredoTitulo" name="segredoTitulo" placeholder="Nome do segredo, easter egg, sala oculta ou conquista..." />
+          <input type="text" [(ngModel)]="segredoDica" name="segredoDica" placeholder="Onde fica ou como desbloquear (opcional)" />
+          <button type="submit" class="btn-primario" [disabled]="salvando">Adicionar Segredo</button>
         </form>
 
         <div class="lista-registros">
           @if (jogo.segredos.length === 0) {
-            <p class="vazio">Nenhum segredo anotado ainda.</p>
-          } @else {
-            @for (seg of jogo.segredos; track seg.id) {
-              <article class="card-registro" [class.concluido]="seg.descoberto">
-                <div class="card-topo">
-                  <label class="check-label">
-                    <input type="checkbox" [checked]="seg.descoberto" (change)="alternarSegredo(seg)" />
-                    <span><strong>{{ seg.titulo }}</strong></span>
-                  </label>
-                  <button type="button" (click)="removerSegredo(seg.id)" class="btn-remover">Remover</button>
-                </div>
-                <p class="sub-info">{{ seg.dicaLocal }}</p>
-              </article>
-            }
+            <p class="vazio">Nenhum segredo registrado ainda.</p>
+          }
+          @for (s of jogo.segredos; track s.id) {
+            <article class="card-registro" [class.concluido]="s.descoberto">
+              <div class="card-topo">
+                <label class="check-label">
+                  <input type="checkbox" [checked]="s.descoberto" (change)="alternarSegredo(s)" />
+                  <span><strong>{{ s.titulo }}</strong></span>
+                </label>
+                <button type="button" class="btn-remover" (click)="removerSegredo(s.id)">Remover</button>
+              </div>
+              <p class="sub-info">Pista / Local: {{ s.dicaLocal }}</p>
+            </article>
           }
         </div>
       </section>
