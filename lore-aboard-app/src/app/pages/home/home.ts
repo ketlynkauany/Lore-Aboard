@@ -20,7 +20,7 @@ export class Home implements OnInit, OnDestroy {
 
   private readonly rawgApiKey = '0bc9d222547444d797ed5fd720806a7a';
 
-  readonly bannerPadrao = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1600&q=80';
+  readonly bannerPadrao = 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1600&q=80';
   readonly capaPadraoJogo = 'https://images.unsplash.com/photo-1519074069444-1ba4fff66d16?auto=format&fit=crop&w=900&q=80';
 
   readonly opcoesStatus: Array<'Em andamento' | 'Concluído' | 'Pausado'> = [
@@ -64,6 +64,41 @@ export class Home implements OnInit, OnDestroy {
     }
   ];
 
+  readonly perguntasQuiz = [
+    {
+      pergunta: 'Quando entra em um jogo novo, qual é sua primeira reação?',
+      opcoes: [
+        { texto: 'Explorar cada canto do mapa antes da missão principal', indice: 2 },
+        { texto: 'Testar habilidades, magias ou mecânicas diferentes', indice: 1 },
+        { texto: 'Garantir uma boa defesa e equipamentos resistentes', indice: 0 },
+        { texto: 'Ler todas as anotações, itens e história do mundo', indice: 4 }
+      ]
+    },
+    {
+      pergunta: 'Diante de um chefe difícil, como você vence?',
+      opcoes: [
+        { texto: 'Preparando itens de cura, poções e recursos extras', indice: 3 },
+        { texto: 'Bloqueando ataques e contra-atacando na hora certa', indice: 0 },
+        { texto: 'Descobrindo o ponto fraco escondido na arena', indice: 2 },
+        { texto: 'Combinando efeitos e estratégias fora do padrão', indice: 1 }
+      ]
+    },
+    {
+      pergunta: 'O que não pode faltar no seu diário de campanhas?',
+      opcoes: [
+        { texto: 'Teorias sobre a história e diálogos marcantes', indice: 4 },
+        { texto: 'Lista de receitas, melhorias e recursos coletados', indice: 3 },
+        { texto: 'Segredos ocultos e rotas alternativas', indice: 2 },
+        { texto: 'Configurações de armas, poderes e builds', indice: 1 }
+      ]
+    }
+  ];
+
+  quizAberto = false;
+  quizEtapa = 0;
+  quizPontos = [0, 0, 0, 0, 0];
+  emblemaSorteadoNome = '';
+
   usuario: User | null = null;
   perfil: Perfil | null = null;
   verificandoAuth = true;
@@ -78,6 +113,7 @@ export class Home implements OnInit, OnDestroy {
 
   jogos: Jogo[] = [];
   carregando = false;
+  formularioAberto = false;
 
   filtroStatus: string = 'Todos';
   filtroTexto: string = '';
@@ -88,7 +124,8 @@ export class Home implements OnInit, OnDestroy {
 
   titulo = '';
   status: 'Em andamento' | 'Concluído' | 'Pausado' = 'Em andamento';
-  horasJogadas = 0;
+  horasInput = 0;
+  minutosInput = 0;
   capaUrl = '';
   erroFormulario = '';
 
@@ -140,6 +177,22 @@ export class Home implements OnInit, OnDestroy {
     return this.bannerPadrao;
   }
 
+  formatarTempo(horasDecimais: number): string {
+    const totalMinutos = Math.round((Number(horasDecimais) || 0) * 60);
+    const h = Math.floor(totalMinutos / 60);
+    const m = totalMinutos % 60;
+    if (m === 0) return `${h}h`;
+    return `${h}h ${m.toString().padStart(2, '0')}m`;
+  }
+
+  alternarFormularioCampanha() {
+    if (this.formularioAberto && this.jogoEmEdicaoId) {
+      this.cancelarEdicaoJogo();
+    }
+    this.formularioAberto = !this.formularioAberto;
+    this.erroFormulario = '';
+  }
+
   alternarGenero(g: string) {
     const idx = this.generosSelecionados.indexOf(g);
     if (idx >= 0) {
@@ -184,21 +237,19 @@ export class Home implements OnInit, OnDestroy {
     this.mostrandoOutraPlataforma = false;
   }
 
-  alterarHoras(delta: number) {
-    const atual = Number(this.horasJogadas) || 0;
-    this.horasJogadas = Math.max(0, Math.min(50000, atual + delta));
-  }
-
   preencherCamposPerfil(p: Perfil) {
     this.perfilApelido = p.apelido;
     this.perfilDataNascimento = p.dataNascimento;
     this.perfilAvatarUrl = p.avatarUrl;
+    const achado = this.avataresPadrao.find(a => a.url === p.avatarUrl);
+    this.emblemaSorteadoNome = achado ? achado.nome : '';
   }
 
   abrirEdicaoPerfil() {
     if (this.perfil) {
       this.preencherCamposPerfil(this.perfil);
     }
+    this.quizAberto = false;
     this.erroPerfil = '';
     this.salvandoPerfil = false;
     this.editandoPerfil = true;
@@ -207,18 +258,40 @@ export class Home implements OnInit, OnDestroy {
 
   cancelarEdicaoPerfil() {
     this.editandoPerfil = false;
+    this.quizAberto = false;
     this.salvandoPerfil = false;
     this.erroPerfil = '';
     this.cdr.detectChanges();
   }
 
-  selecionarAvatarPadrao(url: string) {
-    this.perfilAvatarUrl = url;
+  iniciarQuizEmblema() {
+    this.quizAberto = true;
+    this.quizEtapa = 0;
+    this.quizPontos = [0, 0, 0, 0, 0];
+  }
+
+  responderQuiz(indiceEmblema: number) {
+    this.quizPontos[indiceEmblema] = (this.quizPontos[indiceEmblema] || 0) + 1;
+    if (this.quizEtapa < this.perguntasQuiz.length - 1) {
+      this.quizEtapa++;
+    } else {
+      let vencedor = 0;
+      for (let i = 1; i < this.quizPontos.length; i++) {
+        if (this.quizPontos[i] > this.quizPontos[vencedor]) {
+          vencedor = i;
+        }
+      }
+      this.perfilAvatarUrl = this.avataresPadrao[vencedor].url;
+      this.emblemaSorteadoNome = this.avataresPadrao[vencedor].nome;
+      this.quizAberto = false;
+    }
   }
 
   usarFotoGoogle() {
     if (this.usuario?.photoURL) {
       this.perfilAvatarUrl = this.usuario.photoURL;
+      this.emblemaSorteadoNome = 'Foto da Conta Google';
+      this.quizAberto = false;
     }
   }
 
@@ -305,8 +378,9 @@ export class Home implements OnInit, OnDestroy {
     });
   }
 
-  get totalHoras(): number {
-    return this.jogos.reduce((acc, j) => acc + (Number(j.horasJogadas) || 0), 0);
+  get totalHorasFormatado(): string {
+    const soma = this.jogos.reduce((acc, j) => acc + (Number(j.horasJogadas) || 0), 0);
+    return this.formatarTempo(soma);
   }
 
   get totalConcluidos(): number {
@@ -385,8 +459,10 @@ export class Home implements OnInit, OnDestroy {
       this.erroFormulario = 'Seleciona pelo menos uma plataforma.';
       return false;
     }
-    if (this.horasJogadas < 0 || this.horasJogadas > 50000 || isNaN(Number(this.horasJogadas))) {
-      this.erroFormulario = 'As horas jogadas devem ser um número válido entre 0 e 50.000.';
+    const h = Number(this.horasInput);
+    const m = Number(this.minutosInput);
+    if (isNaN(h) || h < 0 || h > 50000 || isNaN(m) || m < 0 || m > 59) {
+      this.erroFormulario = 'Informa horas válidas (0 a 50.000) e minutos entre 0 e 59.';
       return false;
     }
     this.erroFormulario = '';
@@ -402,10 +478,14 @@ export class Home implements OnInit, OnDestroy {
   iniciarEdicaoJogo(jogo: Jogo) {
     if (!jogo.id) return;
     this.menuAbertoId = null;
+    this.formularioAberto = true;
     this.jogoEmEdicaoId = jogo.id;
     this.titulo = jogo.titulo;
     this.status = jogo.status;
-    this.horasJogadas = Number(jogo.horasJogadas) || 0;
+
+    const totalMin = Math.round((Number(jogo.horasJogadas) || 0) * 60);
+    this.horasInput = Math.floor(totalMin / 60);
+    this.minutosInput = totalMin % 60;
     this.capaUrl = jogo.capaUrl || '';
 
     const generosAtuais = jogo.genero
@@ -432,9 +512,11 @@ export class Home implements OnInit, OnDestroy {
     this.generosSugeridos = ['RPG', 'Soulslike', 'Ação', 'Aventura', 'Estratégia', 'Mundo Aberto'];
     this.plataformasSugeridas = ['PC', 'PS5', 'PS4', 'Xbox Series', 'Nintendo Switch'];
     this.status = 'Em andamento';
-    this.horasJogadas = 0;
+    this.horasInput = 0;
+    this.minutosInput = 0;
     this.capaUrl = '';
     this.erroFormulario = '';
+    this.formularioAberto = false;
   }
 
   async salvarJogo() {
@@ -443,12 +525,14 @@ export class Home implements OnInit, OnDestroy {
       return;
     }
 
+    const horasCalculadas = Number(((Number(this.horasInput) || 0) + (Number(this.minutosInput) || 0) / 60).toFixed(2));
+
     const dadosCampanha = {
       titulo: this.titulo.trim(),
       genero: this.generosSelecionados.join(', '),
       plataforma: this.plataformasSelecionadas.join(', '),
       status: this.status,
-      horasJogadas: Number(this.horasJogadas) || 0,
+      horasJogadas: horasCalculadas,
       capaUrl: this.capaUrl.trim() || this.capaPadraoJogo
     };
 
