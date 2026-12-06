@@ -5,16 +5,28 @@ import {
   collection,
   addDoc,
   getDocs,
+  getDoc,
+  setDoc,
   deleteDoc,
   updateDoc,
   doc,
   query,
   where,
-  orderBy,
   Timestamp
 } from 'firebase/firestore';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+  onAuthStateChanged,
+  User
+} from 'firebase/auth';
 import { Jogo } from '../models/jogo';
 import { Anotacao } from '../models/anotacao';
+import { Perfil } from '../models/perfil';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDmJ4NAvu1P-Yoka8xataMOAK94YL0cysU",
@@ -32,10 +44,69 @@ const firebaseConfig = {
 export class Diario {
   private app = initializeApp(firebaseConfig);
   private db = getFirestore(this.app);
+  private auth = getAuth(this.app);
+  private googleProvider = new GoogleAuthProvider();
 
+  constructor() {
+    this.googleProvider.setCustomParameters({
+      prompt: 'select_account'
+    });
+  }
+
+  observarUsuario(callback: (usuario: User | null) => void) {
+    getRedirectResult(this.auth).catch(() => {});
+    return onAuthStateChanged(this.auth, callback);
+  }
+
+  getUsuarioAtual(): User | null {
+    return this.auth.currentUser;
+  }
+
+  async entrarComGoogle(): Promise<void> {
+    try {
+      await signInWithPopup(this.auth, this.googleProvider);
+    } catch (erro: any) {
+      if (erro?.code === 'auth/popup-blocked') {
+        await signInWithRedirect(this.auth, this.googleProvider);
+      } else {
+        throw erro;
+      }
+    }
+  }
+
+  async sair(): Promise<void> {
+    await signOut(this.auth);
+  }
+
+  async obterPerfil(uid: string): Promise<Perfil | null> {
+    const ref = doc(this.db, 'perfis', uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return new Perfil(
+      uid,
+      data['apelido'],
+      data['dataNascimento'],
+      data['avatarUrl']
+    );
+  }
+
+  async salvarPerfil(perfil: Perfil): Promise<void> {
+    const ref = doc(this.db, 'perfis', perfil.uid);
+    await setDoc(ref, {
+      apelido: perfil.apelido,
+      dataNascimento: perfil.dataNascimento,
+      avatarUrl: perfil.avatarUrl,
+      atualizadoEm: Timestamp.now()
+    });
+  }
 
   async adicionarJogo(jogo: Jogo): Promise<string> {
+    const usuario = this.auth.currentUser;
+    if (!usuario) throw new Error('Usuário não autenticado');
+
     const docRef = await addDoc(collection(this.db, 'jogos'), {
+      userId: usuario.uid,
       titulo: jogo.titulo,
       genero: jogo.genero,
       plataforma: jogo.plataforma,
@@ -48,7 +119,13 @@ export class Diario {
   }
 
   async listarJogos(): Promise<Jogo[]> {
-    const q = query(collection(this.db, 'jogos'), orderBy('dataCriacao', 'desc'));
+    const usuario = this.auth.currentUser;
+    if (!usuario) return [];
+
+    const q = query(
+      collection(this.db, 'jogos'),
+      where('userId', '==', usuario.uid)
+    );
     const snapshot = await getDocs(q);
     return snapshot.docs.map(d => {
       const data = d.data();
@@ -59,7 +136,8 @@ export class Diario {
         data['status'],
         data['horasJogadas'] ?? 0,
         data['capaUrl'],
-        d.id
+        d.id,
+        data['userId']
       );
     });
   }
@@ -67,7 +145,6 @@ export class Diario {
   async removerJogo(id: string): Promise<void> {
     await deleteDoc(doc(this.db, 'jogos', id));
   }
-
 
   async adicionarAnotacao(anotacao: Anotacao): Promise<string> {
     const docRef = await addDoc(collection(this.db, 'anotacoes'), {

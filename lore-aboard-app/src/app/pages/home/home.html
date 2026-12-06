@@ -1,91 +1,438 @@
-<div class="container">
-  <header class="topo">
-    <h1>Lore Aboard</h1>
-    <p>O teu diário de campanhas, chefes e segredos de RPG</p>
-  </header>
+@if (usuario && perfil && !editandoPerfil) {
+  <nav class="navbar">
+    <div class="navbar-conteudo">
+      <div class="marca">
+        <span class="marca-quadrado"></span>
+        <span class="marca-titulo">LORE ABOARD</span>
+      </div>
 
-  <section class="card-formulario">
-    <h2>Adicionar Novo Jogo</h2>
-
-    <!-- Barra de pesquisa automática RAWG -->
-    <div class="busca-api">
-      <input
-        type="text"
-        [(ngModel)]="termoBusca"
-        (keyup.enter)="pesquisarJogoApi()"
-        placeholder="Pesquisar jogo no catálogo (ex: Elden Ring, The Witcher 3)..."
-      />
-      <button type="button" (click)="pesquisarJogoApi()" class="btn-buscar" [disabled]="buscandoApi">
-        {{ buscandoApi ? 'A procurar...' : ' Buscar' }}
-      </button>
+      <div class="perfil-acoes">
+        <div class="perfil-bloco">
+          <img
+            [src]="perfil.avatarUrl"
+            [alt]="perfil.apelido"
+            class="avatar-nav"
+            (error)="perfil.avatarUrl = avataresPadrao[0].url"
+          />
+          <div class="perfil-texto">
+            <span class="perfil-nome">{{ perfil.apelido }}</span>
+            <span class="perfil-idade">{{ perfil.getIdade() }} anos</span>
+          </div>
+        </div>
+        <button type="button" (click)="abrirEdicaoPerfil()" class="btn-nav">Perfil</button>
+        <button type="button" (click)="fazerLogout()" class="btn-nav btn-nav-sair">Sair</button>
+      </div>
     </div>
+  </nav>
+}
 
-    @if (resultadosBusca.length > 0) {
-      <div class="resultados-api">
-        @for (item of resultadosBusca; track item.id) {
-          <div class="item-resultado" (click)="selecionarJogoApi(item)">
-            @if (item.background_image) {
-              <img [src]="item.background_image" [alt]="item.name" />
-            }
-            <div>
-              <strong>{{ item.name }}</strong>
-              <small>{{ item.released || 'Data desconhecida' }}</small>
+@if (verificandoAuth) {
+  <div class="tela-central">
+    <div class="spinner"></div>
+    <p>A abrir os portões do grimório...</p>
+  </div>
+} @else if (!usuario) {
+  <section class="login-editorial" [style.backgroundImage]="'url(' + bannerPadrao + ')'">
+    <div class="login-overlay">
+      <div class="login-caixa">
+        <div class="login-topo">
+          <span class="etiqueta-editorial">CRÓNICAS MEDIEVAIS & REINO DE AVENTURAS</span>
+          <h1>Lore Aboard</h1>
+          <p class="login-descricao">
+            Um arquivo sob medida para registar chefes derrotados, linhas de missão, segredos ocultos e horas investidas nas tuas jornadas.
+          </p>
+
+          <div class="login-pilares">
+            <div class="pilar">
+              <strong>I / CATÁLOGO ARCANA</strong>
+              <span>Busca instantânea de títulos, capas e reinos</span>
             </div>
-            <span class="usar-tag">Selecionar</span>
+            <div class="pilar">
+              <strong>II / GRIMÓRIO TÁTICO</strong>
+              <span>Anotações divididas por missão, chefe e segredo</span>
+            </div>
+            <div class="pilar">
+              <strong>III / COFRE PRIVADO</strong>
+              <span>Sincronizado exclusivamente com a tua conta</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-acao-central">
+          <button type="button" (click)="fazerLogin()" class="btn-google-magico" [disabled]="autenticando">
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+              <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.23 1.18-3.26 0-6.02-2.2-7-5.16H1.01v3.14C3.05 21.2 7.24 24 12 24Z"/>
+              <path fill="#FBBC05" d="M5 14.01c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.15H1.01C.37 7.43 0 8.87 0 10.39s.37 2.96 1.01 4.24l3.99-3.14Z"/>
+              <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.85l3.99 3.14c.98-2.96 3.74-5.24 7-5.24Z"/>
+            </svg>
+            <span>{{ autenticando ? 'A invocar portal...' : 'Entrar com Google' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+} @else if (!perfil || editandoPerfil) {
+  <div class="container">
+    <section class="onboarding-container">
+      <div class="onboarding-card">
+        <div class="onboarding-topo">
+          <span class="etiqueta-editorial">{{ editandoPerfil ? 'DEFINIÇÕES DO PERFIL' : 'REGISTO DE AVENTUREIRO' }}</span>
+          <h2>{{ editandoPerfil ? 'Editar Perfil' : 'Configura a tua Identidade' }}</h2>
+          <p>Define como queres ser identificado no teu diário de campanhas.</p>
+        </div>
+
+        @if (erroPerfil) {
+          <div class="alerta-erro">{{ erroPerfil }}</div>
+        }
+
+        <div class="preview-perfil">
+          <img
+            [src]="perfilAvatarUrl || avataresPadrao[0].url"
+            alt="Pré-visualização do avatar"
+            class="avatar-grande"
+            (error)="perfilAvatarUrl = avataresPadrao[0].url"
+          />
+          <span class="preview-nome">{{ perfilApelido.trim() || 'Teu Apelido' }}</span>
+        </div>
+
+        <form (ngSubmit)="confirmarPerfil()" class="form-perfil">
+          <div class="campo-grupo">
+            <label for="apelido">Como queres ser chamado?</label>
+            <input
+              id="apelido"
+              type="text"
+              [(ngModel)]="perfilApelido"
+              name="perfilApelido"
+              placeholder="Ex: Ketlyn, Geralt, Tarnished..."
+              required
+            />
+          </div>
+
+          <div class="campo-grupo">
+            <label for="nascimento">Data de Nascimento</label>
+            <input
+              id="nascimento"
+              type="date"
+              [(ngModel)]="perfilDataNascimento"
+              name="perfilDataNascimento"
+              required
+            />
+          </div>
+
+          <div class="campo-grupo">
+            <label>Escolhe um Emblema Padrão ou a foto da tua conta</label>
+            <div class="grade-avatares">
+              @for (av of avataresPadrao; track av.nome) {
+                <button
+                  type="button"
+                  class="opcao-avatar"
+                  [class.selecionado]="perfilAvatarUrl === av.url"
+                  (click)="selecionarAvatarPadrao(av.url)"
+                  [title]="av.nome"
+                >
+                  <img [src]="av.url" [alt]="av.nome" />
+                </button>
+              }
+              @if (usuario.photoURL) {
+                <button
+                  type="button"
+                  class="opcao-avatar"
+                  [class.selecionado]="perfilAvatarUrl === usuario.photoURL"
+                  (click)="usarFotoGoogle()"
+                  title="Foto da conta Google"
+                >
+                  <img [src]="usuario.photoURL" alt="Foto Google" />
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="campo-grupo">
+            <label for="avatarUrl">Ou cola o URL de uma imagem personalizada (opcional)</label>
+            <input
+              id="avatarUrl"
+              type="url"
+              [(ngModel)]="perfilAvatarUrl"
+              name="perfilAvatarUrl"
+              placeholder="https://..."
+            />
+          </div>
+
+          <div class="acoes-onboarding">
+            @if (editandoPerfil) {
+              <button type="button" (click)="cancelarEdicaoPerfil()" class="btn-secundario" [disabled]="salvandoPerfil">Cancelar</button>
+            } @else {
+              <button type="button" (click)="fazerLogout()" class="btn-secundario" [disabled]="salvandoPerfil">Trocar Conta</button>
+            }
+            <button type="submit" class="btn-primario" [disabled]="salvandoPerfil">
+              {{ salvandoPerfil ? 'A guardar...' : (editandoPerfil ? 'Guardar Alterações' : 'Entrar no Diário') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+} @else {
+  <section class="hero-banner" [style.backgroundImage]="'url(' + imagemHero + ')'">
+    <div class="hero-overlay">
+      <div class="hero-conteudo">
+        <div class="hero-principal">
+          <div class="hero-saudacao">
+            <span class="etiqueta-editorial">DIÁRIO PESSOAL DE CAMPANHAS</span>
+            <h1>Olá, {{ perfil.apelido }}, seja bem-vindo(a).</h1>
+            <p class="hero-subtexto">Acompanha o teu progresso, chefes derrotados e segredos registados.</p>
+          </div>
+
+          @if (jogoMaisJogado) {
+            <div class="destaque-jogo-box">
+              <span class="destaque-label">CAMPANHA MAIS JOGADA</span>
+              <strong class="destaque-titulo">{{ jogoMaisJogado.titulo }}</strong>
+              <span class="destaque-meta">{{ jogoMaisJogado.horasJogadas }}h jogadas · {{ jogoMaisJogado.plataforma }} · {{ jogoMaisJogado.status }}</span>
+              <a [routerLink]="['/jogo', jogoMaisJogado.id]" class="btn-destaque-abrir">Abrir Diário da Campanha</a>
+            </div>
+          }
+        </div>
+
+        <div class="hero-barra-metricas">
+          <div class="metrica-item">
+            <span class="metrica-label">HORAS TOTAIS</span>
+            <strong class="metrica-valor">{{ totalHoras }}h</strong>
+          </div>
+          <div class="metrica-divisor"></div>
+          <div class="metrica-item">
+            <span class="metrica-label">JOGOS NO DIÁRIO</span>
+            <strong class="metrica-valor">{{ jogos.length }}</strong>
+          </div>
+          <div class="metrica-divisor"></div>
+          <div class="metrica-item">
+            <span class="metrica-label">EM ANDAMENTO</span>
+            <strong class="metrica-valor">{{ totalEmAndamento }}</strong>
+          </div>
+          <div class="metrica-divisor"></div>
+          <div class="metrica-item">
+            <span class="metrica-label">CONCLUÍDOS</span>
+            <strong class="metrica-valor">{{ totalConcluidos }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <section class="painel-formulario">
+      <div class="secao-cabecalho">
+        <span class="secao-indice">I</span>
+        <h2>Registar Nova Campanha</h2>
+      </div>
+
+      <div class="busca-api">
+        <input
+          type="text"
+          [(ngModel)]="termoBusca"
+          (keyup.enter)="pesquisarJogoApi()"
+          placeholder="Pesquisar título no catálogo (ex: Elden Ring, Baldur's Gate 3)..."
+        />
+        <button type="button" (click)="pesquisarJogoApi()" class="btn-buscar" [disabled]="buscandoApi">
+          {{ buscandoApi ? 'A procurar...' : 'Pesquisar' }}
+        </button>
+      </div>
+
+      @if (resultadosBusca.length > 0) {
+        <div class="resultados-api">
+          @for (item of resultadosBusca; track item.id) {
+            <div class="item-resultado" (click)="selecionarJogoApi(item)">
+              @if (item.background_image) {
+                <img [src]="item.background_image" [alt]="item.name" />
+              }
+              <div>
+                <strong>{{ item.name }}</strong>
+                <small>{{ item.released || 'Data desconhecida' }}</small>
+              </div>
+              <span class="usar-tag">Selecionar</span>
+            </div>
+          }
+        </div>
+      }
+
+      @if (erroFormulario) {
+        <div class="alerta-erro">{{ erroFormulario }}</div>
+      }
+
+      <form (ngSubmit)="salvarJogo()" class="form-campanha">
+        <div class="linha-topo-form">
+          <div class="campo-bloco campo-titulo-jogo">
+            <label>Título da Campanha *</label>
+            <input
+              type="text"
+              [(ngModel)]="titulo"
+              name="titulo"
+              placeholder="Seleciona acima ou escreve o nome se não encontrares..."
+              required
+            />
+          </div>
+
+          <div class="campo-bloco">
+            <label>Horas de Jornada</label>
+            <div class="controle-horas">
+              <button type="button" (click)="alterarHoras(-1)" class="btn-hora">-1</button>
+              <input type="number" [(ngModel)]="horasJogadas" name="horasJogadas" min="0" max="50000" />
+              <button type="button" (click)="alterarHoras(1)" class="btn-hora">+1h</button>
+              <button type="button" (click)="alterarHoras(5)" class="btn-hora">+5h</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="campo-bloco">
+          <label>Estado da Jornada</label>
+          <div class="seletor-status-cards">
+            @for (op of opcoesStatus; track op) {
+              <button
+                type="button"
+                class="status-tile"
+                [class.ativo]="status === op"
+                (click)="status = op"
+              >
+                <span class="status-indicador"></span>
+                <span class="status-texto">{{ op }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="campo-bloco">
+          <label>Género (clica para selecionar)</label>
+          <div class="chips-lista">
+            @for (g of generosSugeridos; track g) {
+              <button
+                type="button"
+                class="chip-opcao"
+                [class.selecionado]="generosSelecionados.includes(g)"
+                (click)="alternarGenero(g)"
+              >
+                {{ g }}
+              </button>
+            }
+            <button
+              type="button"
+              class="chip-opcao chip-outro"
+              (click)="mostrandoOutroGenero = !mostrandoOutroGenero"
+            >
+              + Outro
+            </button>
+          </div>
+          @if (mostrandoOutroGenero) {
+            <div class="input-outro-box">
+              <input
+                type="text"
+                [(ngModel)]="outroGeneroTexto"
+                name="outroGeneroTexto"
+                (keyup.enter)="adicionarOutroGenero()"
+                placeholder="Escreve o género..."
+              />
+              <button type="button" (click)="adicionarOutroGenero()" class="btn-confirmar-outro">Adicionar</button>
+            </div>
+          }
+        </div>
+
+        <div class="campo-bloco">
+          <label>Plataforma / Reino (clica para selecionar)</label>
+          <div class="chips-lista">
+            @for (p of plataformasSugeridas; track p) {
+              <button
+                type="button"
+                class="chip-opcao"
+                [class.selecionado]="plataformasSelecionadas.includes(p)"
+                (click)="alternarPlataforma(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="chip-opcao chip-outro"
+              (click)="mostrandoOutraPlataforma = !mostrandoOutraPlataforma"
+            >
+              + Outro
+            </button>
+          </div>
+          @if (mostrandoOutraPlataforma) {
+            <div class="input-outro-box">
+              <input
+                type="text"
+                [(ngModel)]="outraPlataformaTexto"
+                name="outraPlataformaTexto"
+                (keyup.enter)="adicionarOutraPlataforma()"
+                placeholder="Escreve a plataforma..."
+              />
+              <button type="button" (click)="adicionarOutraPlataforma()" class="btn-confirmar-outro">Adicionar</button>
+            </div>
+          }
+        </div>
+
+        <button type="submit" class="btn-primario">Selar Campanha no Diário</button>
+      </form>
+    </section>
+
+    <section class="lista-jogos">
+      <div class="cabecalho-lista">
+        <div class="secao-cabecalho">
+          <span class="secao-indice">II</span>
+          <h2>Biblioteca de Jogos</h2>
+        </div>
+
+        @if (jogos.length > 0) {
+          <div class="filtros-biblioteca">
+            <input
+              type="text"
+              [(ngModel)]="filtroTexto"
+              placeholder="Filtrar por nome, género ou plataforma..."
+              class="input-filtro"
+            />
+            <select [(ngModel)]="filtroStatus" class="select-filtro">
+              <option value="Todos">Todos os status</option>
+              <option value="Em andamento">Em andamento</option>
+              <option value="Concluído">Concluído</option>
+              <option value="Pausado">Pausado</option>
+            </select>
           </div>
         }
       </div>
-    }
 
-    <form (ngSubmit)="salvarJogo()" class="form-grid">
-      <input type="text" [(ngModel)]="titulo" name="titulo" placeholder="Título do jogo" required />
-      <input type="text" [(ngModel)]="genero" name="genero" placeholder="Género (ex: Soulslike, RPG)" required />
-      <input type="text" [(ngModel)]="plataforma" name="plataforma" placeholder="Plataforma (ex: PC, PS5)" required />
-      
-      <select [(ngModel)]="status" name="status">
-        <option value="Em andamento">Em andamento</option>
-        <option value="Concluído">Concluído</option>
-        <option value="Pausado">Pausado</option>
-      </select>
+      @if (carregando) {
+        <p class="aviso-lista">A sincronizar biblioteca...</p>
+      } @else if (jogos.length === 0) {
+        <p class="vazio">Nenhum jogo registado ainda. Utiliza a pesquisa acima para adicionar a tua primeira campanha.</p>
+      } @else if (jogosFiltrados.length === 0) {
+        <p class="vazio">Nenhum título corresponde aos filtros aplicados.</p>
+      } @else {
+        <div class="grid-cards">
+          @for (jogo of jogosFiltrados; track jogo.id) {
+            <article class="card-jogo">
+              <div class="capa-wrapper">
+                <img
+                  [src]="jogo.capaUrl || capaPadraoJogo"
+                  [alt]="jogo.titulo"
+                  class="capa"
+                  (error)="jogo.capaUrl = capaPadraoJogo"
+                />
+                <span class="badge">{{ jogo.status }}</span>
+              </div>
 
-      <div class="campo-horas">
-        <label for="horas">Horas jogadas:</label>
-        <input id="horas" type="number" [(ngModel)]="horasJogadas" name="horasJogadas" min="0" />
-      </div>
+              <div class="info">
+                <h3>{{ jogo.titulo }}</h3>
+                <p class="resumo">{{ jogo.getResumoProgresso() }}</p>
+                <p class="genero">{{ jogo.genero }}</p>
+              </div>
 
-      <input type="url" [(ngModel)]="capaUrl" name="capaUrl" placeholder="URL da imagem de capa (preenchida automaticamente)" />
-
-      <button type="submit" class="btn-primario">+ Adicionar ao Diário</button>
-    </form>
-  </section>
-
-  <section class="lista-jogos">
-    <h2>Meus Jogos</h2>
-
-    @if (carregando) {
-      <p>A carregar jogos do Firebase...</p>
-    } @else if (jogos.length === 0) {
-      <p class="vazio">Ainda não tens nenhum jogo registado. Adiciona o primeiro acima!</p>
-    } @else {
-      <div class="grid-cards">
-        @for (jogo of jogos; track jogo.id) {
-          <div class="card-jogo">
-            @if (jogo.capaUrl) {
-              <img [src]="jogo.capaUrl" [alt]="jogo.titulo" class="capa" (error)="jogo.capaUrl = ''" />
-            }
-            <div class="info">
-              <span class="badge">{{ jogo.status }}</span>
-              <h3>{{ jogo.titulo }}</h3>
-              <p class="resumo">{{ jogo.getResumoProgresso() }}</p>
-              <p class="genero">{{ jogo.genero }}</p>
-            </div>
-            <div class="acoes">
-              <a [routerLink]="['/jogo', jogo.id]" class="btn-abrir">Abrir Diário</a>
-              <button (click)="excluirJogo(jogo.id)" class="btn-excluir">Remover</button>
-            </div>
-          </div>
-        }
-      </div>
-    }
-  </section>
-</div>
+              <div class="acoes">
+                <a [routerLink]="['/jogo', jogo.id]" class="btn-abrir">Abrir Diário</a>
+                <button (click)="excluirJogo(jogo.id)" class="btn-excluir">Remover</button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  </div>
+}
