@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -19,11 +19,10 @@ type AbaAtiva = 'lore' | 'mapa' | 'builds' | 'segredos';
   templateUrl: './diario-detalhes.html',
   styleUrl: './diario-detalhes.css',
 })
-export class DiarioDetalhes implements OnInit, OnDestroy {
+export class DiarioDetalhes implements OnInit {
   private route = inject(ActivatedRoute);
   private diarioService = inject(Diario);
   private cdr = inject(ChangeDetectorRef);
-  private unsubAuth?: () => void;
 
   jogoId = '';
   jogo?: Jogo;
@@ -53,28 +52,11 @@ export class DiarioDetalhes implements OnInit, OnDestroy {
     this.jogoId = this.route.snapshot.paramMap.get('id') || '';
     if (!this.jogoId) {
       this.carregando = false;
+      this.cdr.detectChanges();
       return;
     }
 
-    const usuarioAtual = this.diarioService.getUsuarioAtual();
-    if (usuarioAtual) {
-      this.carregarDados();
-      return;
-    }
-
-    this.unsubAuth = this.diarioService.observarUsuario((usuario) => {
-      if (usuario) {
-        this.unsubAuth?.();
-        this.carregarDados();
-      } else {
-        this.carregando = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  ngOnDestroy() {
-    this.unsubAuth?.();
+    this.carregarDados();
   }
 
   selecionarAba(aba: AbaAtiva) {
@@ -105,15 +87,25 @@ export class DiarioDetalhes implements OnInit, OnDestroy {
   async carregarDados() {
     this.carregando = true;
     this.cdr.detectChanges();
+
+    const travaSeguranca = setTimeout(() => {
+      if (this.carregando) {
+        this.carregando = false;
+        this.exibirFeedback('erro', 'Tempo esgotado ao buscar o jogo. Verifique se você está logado.');
+        this.cdr.detectChanges();
+      }
+    }, 5000);
+
     try {
       const encontrado = await this.diarioService.obterJogoPorId(this.jogoId);
       if (encontrado) {
         this.jogo = encontrado;
       }
-    } catch (erro) {
+    } catch (erro: any) {
       console.error('Erro ao carregar diário:', erro);
-      this.exibirFeedback('erro', 'Não foi possível carregar os dados deste diário.');
+      this.exibirFeedback('erro', 'Erro ao carregar diário: ' + (erro?.message || 'falha de permissão'));
     } finally {
+      clearTimeout(travaSeguranca);
       this.carregando = false;
       this.cdr.detectChanges();
     }
